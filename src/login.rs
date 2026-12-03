@@ -341,7 +341,7 @@ impl<S: TokenStorage> LoginCredentials for RefreshingLoginCredentials<S> {
             let response = self
                 .http_client
                 .post("https://id.twitch.tv/oauth2/token")
-                .query(&[
+                .form(&[
                     ("grant_type", "refresh_token"),
                     ("refresh_token", &current_token.refresh_token),
                     ("client_id", &self.client_id),
