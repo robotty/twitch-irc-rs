@@ -312,6 +312,9 @@ mod rustls_pqc_tests {
         assert!(rustls::ALL_VERSIONS.contains(&&rustls::version::TLS12));
     }
 
+    // `ClientConfig::builder()` panics at runtime if no `rustls` crypto provider feature is
+    // enabled or if multiple providers (e.g. `aws_lc_rs` and `ring`) are enabled ambiguously
+    // without an explicit `CryptoProvider::install_default()`.
     #[test]
     fn client_config_builder_has_default_provider() {
         let _config = rustls::ClientConfig::builder()
