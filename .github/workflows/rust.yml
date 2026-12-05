@@ -23,6 +23,8 @@ jobs:
       run: cargo test
     - name: Run tests (all tests enabled)
       run: cargo test --features "refreshing-token-rustls-webpki-roots"
+    - name: Run tests (standalone ws rustls)
+      run: cargo test --no-default-features --features "transport-ws-rustls-webpki-roots" --lib
   build:
     runs-on: ubuntu-latest
     steps:
@@ -38,6 +40,10 @@ jobs:
       run: cargo clippy --no-default-features --features "transport-tcp transport-tcp-rustls-native-roots transport-ws transport-ws-rustls-native-roots refreshing-token-rustls-native-roots metrics-collection with-serde" --lib --examples
     - name: Check (rustls-webpki-roots)
       run: cargo clippy --no-default-features --features "transport-tcp transport-tcp-rustls-webpki-roots transport-ws transport-ws-rustls-webpki-roots refreshing-token-rustls-webpki-roots metrics-collection with-serde" --lib --examples
+    - name: Check (standalone ws rustls-native-roots)
+      run: cargo clippy --no-default-features --features "transport-ws-rustls-native-roots" --lib
+    - name: Check (standalone ws rustls-webpki-roots)
+      run: cargo clippy --no-default-features --features "transport-ws-rustls-webpki-roots" --lib
     - name: Check (no default features)
       run: cargo clippy --no-default-features --lib
     - name: Check (default features with serde)

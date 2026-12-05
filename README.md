@@ -43,3 +43,20 @@ pub async fn main() {
 ```
 
 Check out the [documentation on docs.rs](https://docs.rs/twitch-irc) for more details.
+
+## Post-Quantum TLS
+
+By default, `twitch-irc` enables `transport-tcp` and `transport-tcp-native-tls`, which delegates TLS to the operating system's native TLS stack. Post-quantum support with `native-tls` depends on the host OS (for example, it requires OpenSSL 3.5+ on Linux and is unavailable on macOS due to the deprecated Secure Transport API).
+
+**Recommendation:** For consistent post-quantum hybrid key exchange (`X25519MLKEM768` via `rustls >= 0.23.48` and `aws-lc-rs`), disable default features and enable the `rustls` feature flags instead:
+
+```toml
+[dependencies]
+twitch-irc = { version = "6", default-features = false, features = ["transport-tcp-rustls-native-roots"] }
+```
+
+Use `transport-tcp-rustls-webpki-roots` to embed Mozilla's root certificates instead of using the OS certificate store, and pick the matching `transport-ws-rustls-*` and/or `refreshing-token-rustls-*` features if you use WebSockets or `RefreshingLoginCredentials`.
+
+If your application needs a different `rustls` cryptographic provider (such as `rustls-graviola` or a FIPS-validated provider), you can still install it at startup via `rustls::crypto::CryptoProvider::install_default()`. Note that `rustls` 0.23.48 deprecated the `ring` provider and `ring` does not support post-quantum key exchange.
+
+> **Note:** In the next breaking release (`v7.0.0`), the default TLS backend will change from `native-tls` to `rustls`, and the TLS feature flags will be reorganized into an orthogonal, additive architecture (decoupling transports, TLS backend/root store, and `rustls` crypto provider selection without mutually exclusive feature conflicts).

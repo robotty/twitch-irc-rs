@@ -232,6 +232,23 @@
 //!
 //! By default, `transport-tcp` and `transport-tcp-native-tls` are enabled.
 //!
+//! All `*-rustls-*` features require `rustls` (`>= 0.23.48`) with `aws-lc-rs` and
+//! `prefer-post-quantum` enabled (`X25519MLKEM768` hybrid key exchange), while still respecting
+//! any process-level provider installed via `rustls::crypto::CryptoProvider::install_default()`
+//! (such as `rustls-graviola` or a FIPS provider; note that `ring` is deprecated in `rustls`
+//! 0.23.48 and lacks post-quantum support).
+//!
+//! **Post-quantum TLS recommendation:** For consistent post-quantum key exchange across platforms
+//! today, disable default features (`default-features = false`) and select the `*-rustls-*`
+//! features instead of `*-native-tls` (for example, `transport-tcp-rustls-native-roots` or
+//! `transport-tcp-rustls-webpki-roots`, plus the matching `transport-ws-rustls-*` /
+//! `refreshing-token-rustls-*` features if used).
+//!
+//! **Upcoming breaking change:** The next breaking release (`v7.0.0`) will switch the default TLS
+//! backend from `native-tls` to `rustls` and reorganize the TLS feature flags into an orthogonal,
+//! additive design (separating transport capabilities, TLS backend/root-store choice, and `rustls`
+//! crypto provider selection).
+//!
 //! [rustls]: https://github.com/ctz/rustls
 //! [mozilla-roots]: https://github.com/ctz/webpki-roots
 
@@ -277,3 +294,31 @@ pub use transport::websocket::PlainWSTransport;
     )
 ))]
 pub use transport::websocket::SecureWSTransport;
+
+#[cfg(all(test, feature = "__rustls-aws-lc-rs"))]
+mod rustls_pqc_tests {
+    #[test]
+    fn aws_lc_rs_prefers_post_quantum_kx() {
+        let provider = rustls::crypto::aws_lc_rs::default_provider();
+        assert_eq!(
+            provider.kx_groups[0].name(),
+            rustls::NamedGroup::X25519MLKEM768
+        );
+    }
+
+    #[test]
+    fn tls12_and_tls13_are_enabled() {
+        assert!(rustls::ALL_VERSIONS.contains(&&rustls::version::TLS13));
+        assert!(rustls::ALL_VERSIONS.contains(&&rustls::version::TLS12));
+    }
+
+    // `ClientConfig::builder()` panics at runtime if no `rustls` crypto provider feature is
+    // enabled or if multiple providers (e.g. `aws_lc_rs` and `ring`) are enabled ambiguously
+    // without an explicit `CryptoProvider::install_default()`.
+    #[test]
+    fn client_config_builder_has_default_provider() {
+        let _config = rustls::ClientConfig::builder()
+            .with_root_certificates(rustls::RootCertStore::empty())
+            .with_no_client_auth();
+    }
+}
