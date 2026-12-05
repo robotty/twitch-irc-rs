@@ -4,6 +4,7 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- Bugfix: `RefreshingLoginCredentials` now sends the token refresh parameters in the request body instead of the URL query string, so errors no longer include the client secret and refresh token (#248).
 - Minor: Reduced the number of Tokio tasks running in the background (now one per connection) and dropped the `enum_dispatch` dependency (#245).
 - Minor: Eliminate the redundant per-connection client incoming forwarder task and channel by sending incoming events directly from `ConnectionLoopWorker` to `ClientLoopWorker` (#244).
 - Minor: Add global client-wide sliding-window `JOIN`/`PART` pacing (`RateLimiter`, `ClientConfig::join_rate_limiter`, `ClientConfig::part_rate_limiter`, `LoginCredentials::is_anonymous`) with defaults tuned from Twitch's published authenticated limits and empirically measured anonymous (`justinfan`) limits, plus open-state channel-op coalescing and priority bypass for non-`JOIN`/`PART` commands (#243).
