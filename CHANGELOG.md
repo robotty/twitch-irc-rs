@@ -4,18 +4,20 @@ Version numbers follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+## v6.2.0
+
 - Minor: Require `rustls >= 0.23.48` with `prefer-post-quantum` (`X25519MLKEM768` hybrid key exchange via `aws-lc-rs`, plus safer classical elliptic curve preference when PQ is unavailable) on all `*-rustls-*` feature flags while continuing to respect any process-level `CryptoProvider::install_default()` (e.g. `rustls-graviola`). For consistent post-quantum TLS across platforms today, users are recommended to disable default features (`default-features = false`) and select the `*-rustls-*` features (`transport-tcp-rustls-native-roots` or `transport-tcp-rustls-webpki-roots`, plus matching `transport-ws-rustls-*` / `refreshing-token-rustls-*` features as needed). **Note:** The next breaking release will switch the default TLS backend from `native-tls` to `rustls` and reorganize the TLS feature flags into an orthogonal, additive architecture (decoupling transports, TLS backend/root store, and `rustls` crypto provider selection).
-- Bugfix: Fix `transport-ws-rustls-native-roots` and `transport-ws-rustls-webpki-roots` when enabled without `transport-tcp-rustls-*` or `refreshing-token-rustls-*` by ensuring `rustls` has both a crypto provider (`aws-lc-rs`) and `tls12` enabled (required by Twitch's TLS 1.2 WebSocket chat endpoint).
-- Bugfix: `RefreshingLoginCredentials` now sends the token refresh parameters in the request body instead of the URL query string, so errors no longer include the client secret and refresh token (#248).
 - Minor: Reduced the number of Tokio tasks running in the background (now one per connection) and dropped the `enum_dispatch` dependency (#245).
 - Minor: Eliminate the redundant per-connection client incoming forwarder task and channel by sending incoming events directly from `ConnectionLoopWorker` to `ClientLoopWorker` (#244).
 - Minor: Add global client-wide sliding-window `JOIN`/`PART` pacing (`RateLimiter`, `ClientConfig::join_rate_limiter`, `ClientConfig::part_rate_limiter`, `LoginCredentials::is_anonymous`) with defaults tuned from Twitch's published authenticated limits and empirically measured anonymous (`justinfan`) limits, plus open-state channel-op coalescing and priority bypass for non-`JOIN`/`PART` commands (#243).
 - Minor: Add a debug log and Prometheus histograms (`twitchirc_connection_init_queued_joins` and `twitchirc_connection_init_joins_coalesced`) for queued, deduplicated, and PART-cancelled JOINs observed when a connection finishes initializing (#242).
-- Breaking: Added a `cause` label to the `twitchirc_connections_failed` Prometheus metric and structured `connection_id`/`cause_kind` fields to pool connection failure logs (#241).
-- Bugfix: Increment `twitchirc_connections_created` whenever a new pool connection is actually created instead of on every outgoing `send_message` call (#240).
+- Minor: Added a `cause` label to the `twitchirc_connections_failed` Prometheus metric and structured `connection_id`/`cause_kind` fields to pool connection failure logs (#241).
 - Minor: Log a summary of wanted, parted, newly joined, retried unconfirmed, and already confirmed channels at the end of `set_wanted_channels` (#239).
-- Bugfix: Coalesce queued JOIN/PART commands while a connection is initializing, preventing duplicate JOINs and redundant JOIN/PART pairs from accumulating before the connection opens (#238).
 - Minor: Significantly improved performance of `set_wanted_channels`, `join`, `part`, `get_channel_status`, incoming `JOIN`/`PART` handling, and associated metrics updates (#237).
+- Bugfix: Fix `transport-ws-rustls-native-roots` and `transport-ws-rustls-webpki-roots` when enabled without `transport-tcp-rustls-*` or `refreshing-token-rustls-*` by ensuring `rustls` has both a crypto provider (`aws-lc-rs`) and `tls12` enabled (required by Twitch's TLS 1.2 WebSocket chat endpoint).
+- Bugfix: `RefreshingLoginCredentials` now sends the token refresh parameters in the request body instead of the URL query string, so errors no longer include the client secret and refresh token (#248).
+- Bugfix: Increment `twitchirc_connections_created` whenever a new pool connection is actually created instead of on every outgoing `send_message` call (#240).
+- Bugfix: Coalesce queued JOIN/PART commands while a connection is initializing, preventing duplicate JOINs and redundant JOIN/PART pairs from accumulating before the connection opens (#238).
 
 ## v6.1.3
 
