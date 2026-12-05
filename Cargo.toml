@@ -34,13 +34,14 @@ either = "1"
 futures-util = { version = "0.3", default-features = false, features = ["async-await", "sink", "std"] }
 prometheus = { version = "0.14", default-features = false, optional = true }
 reqwest = { version = "0.13", default-features = false, features = ["form", "json"], optional = true }
+rustls = { version = "0.23.48", default-features = false, features = ["std", "tls12"], optional = true }
 rustls-platform-verifier = { version = "0.7", optional = true }
 serde = { version = "1", features = ["derive"], optional = true }
 smallvec = "1"
 thiserror = "2"
 tokio = { version = "1", features = ["rt", "time", "sync", "macros"] }
 tokio-native-tls = { version = "0.3", optional = true }
-tokio-rustls = { version = "0.26", optional = true }
+tokio-rustls = { version = "0.26", default-features = false, features = ["logging", "tls12"], optional = true }
 tokio-stream = { version = "0.1", features = ["io-util"], optional = true }
 tokio-util = { version = "0.7", features = ["codec"], optional = true }
 tracing = "0.1"
@@ -75,17 +76,25 @@ harness = false
 # If you add a feature here don't forget to add it to the test workflow in workflows/rust.yml!
 default = ["transport-tcp", "transport-tcp-native-tls"]
 refreshing-token-native-tls = ["reqwest/native-tls", "__refreshing-token"]
-refreshing-token-rustls-native-roots = ["reqwest/rustls", "__refreshing-token"]
-refreshing-token-rustls-webpki-roots = ["reqwest/rustls", "webpki-root-certs", "__refreshing-token"]
+refreshing-token-rustls-native-roots = ["reqwest/rustls", "__rustls-aws-lc-rs", "__refreshing-token"]
+refreshing-token-rustls-webpki-roots = ["reqwest/rustls", "webpki-root-certs", "__rustls-aws-lc-rs", "__refreshing-token"]
 __refreshing-token = ["with-serde", "chrono/clock"]
+# Internal provider-agnostic rustls base (`std` + `tls12`, since Twitch's IRC and WebSocket
+# chat endpoints currently require TLS 1.2).
+__rustls = ["dep:rustls"]
+# Internal default rustls crypto provider (`aws-lc-rs` with `prefer-post-quantum` / X25519MLKEM768).
+# Prepared for the next breaking release (v7.0.0), where provider selection (`aws-lc-rs` vs.
+# custom `CryptoProvider::install_default()`, e.g. `rustls-graviola`) will be decoupled into
+# orthogonal, additive public features (and `reqwest/rustls` switched to `reqwest/rustls-no-provider`).
+__rustls-aws-lc-rs = ["__rustls", "rustls/aws_lc_rs", "rustls/prefer-post-quantum"]
 transport-tcp = ["bytes", "tokio/net", "tokio/io-util", "tokio-util", "tokio-stream"]
 transport-tcp-native-tls = ["transport-tcp", "tokio-native-tls"]
-transport-tcp-rustls-native-roots = ["transport-tcp", "tokio-rustls", "rustls-platform-verifier"]
-transport-tcp-rustls-webpki-roots = ["transport-tcp", "tokio-rustls", "webpki-roots"]
+transport-tcp-rustls-native-roots = ["transport-tcp", "tokio-rustls", "rustls-platform-verifier", "__rustls-aws-lc-rs"]
+transport-tcp-rustls-webpki-roots = ["transport-tcp", "tokio-rustls", "webpki-roots", "__rustls-aws-lc-rs"]
 transport-ws = ["async-tungstenite", "tokio-util"]
 transport-ws-native-tls = ["transport-ws", "async-tungstenite/tokio-native-tls"]
-transport-ws-rustls-native-roots = ["transport-ws", "async-tungstenite/tokio-rustls-platform-verifier"]
-transport-ws-rustls-webpki-roots = ["transport-ws", "async-tungstenite/tokio-rustls-webpki-roots"]
+transport-ws-rustls-native-roots = ["transport-ws", "async-tungstenite/tokio-rustls-platform-verifier", "__rustls-aws-lc-rs"]
+transport-ws-rustls-webpki-roots = ["transport-ws", "async-tungstenite/tokio-rustls-webpki-roots", "__rustls-aws-lc-rs"]
 metrics-collection = ["prometheus"]
 with-serde = ["serde", "chrono/serde"]
 
